@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>YT Downloader ⚡</title>
+
+<style>
+body{
+  background:#0f0f0f;
+  color:white;
+  font-family:sans-serif;
+  text-align:center;
+  padding:30px;
+}
+input{
+  width:60%;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+}
+button{
+  padding:12px 20px;
+  margin:10px;
+  border:none;
+  border-radius:10px;
+  background:#ff0000;
+  color:white;
+  cursor:pointer;
+}
+img{
+  width:300px;
+  border-radius:10px;
+  margin-top:20px;
+}
+.progress{
+  width:60%;
+  height:10px;
+  background:#333;
+  margin:20px auto;
+  border-radius:10px;
+  overflow:hidden;
+}
+.bar{
+  height:100%;
+  width:0%;
+  background:#00ff88;
+}
+</style>
+</head>
+<body>
+
+<h2>🎧 YT Downloader</h2>
+
+<input id="url" placeholder="Paste link YouTube...">
+<br>
+<button onclick="download()">Download</button>
+
+<div id="result"></div>
+
+<div class="progress">
+  <div class="bar" id="bar"></div>
+</div>
+
+<script>
+const APIs = [
+  (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent("http://api.deline.web.id/downloader/ytmp3?url="+url)}`,
+  (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent("https://yt-api.redprayz.workers.dev/ytmp3?url="+url)}`
+];
+
+async function fetchAPI(url){
+  for(let api of APIs){
+    try{
+      const res = await fetch(api(encodeURIComponent(url)));
+      const data = await res.json();
+
+      if(data.downloadUrl || data.result){
+        return data;
+      }
+    }catch(e){}
+  }
+  throw "Semua API mati 😭";
+}
+
+async function download(){
+  const url = document.getElementById("url").value;
+  const result = document.getElementById("result");
+  const bar = document.getElementById("bar");
+
+  result.innerHTML = "🔍 Mencari...";
+  bar.style.width = "10%";
+
+  try{
+    const data = await fetchAPI(url);
+
+    let final;
+
+    if(data.result){
+      final = {
+        url: data.result.dlink,
+        title: data.result.youtube.title,
+        thumb: data.result.youtube.thumbnail,
+        size: data.result.pick.size
+      };
+    } else {
+      final = {
+        url: data.downloadUrl,
+        title: data.title,
+        thumb: "",
+        size: data.filesize
+      };
+    }
+
+    bar.style.width = "60%";
+
+    result.innerHTML = `
+      <h3>${final.title}</h3>
+      ${final.thumb ? `<img src="${final.thumb}">` : ""}
+      <p>Size: ${final.size}</p>
+      <button onclick="playAudio('${final.url}')">▶ Play</button>
+      <a href="${final.url}" download>
+        <button>⬇ Download</button>
+      </a>
+    `;
+
+    bar.style.width = "100%";
+
+  }catch(e){
+    result.innerHTML = "❌ Error: " + e;
+    bar.style.width = "0%";
+  }
+}
+
+function playAudio(url){
+  const audio = new Audio(url);
+  audio.play();
+}
+</script>
+
+</body>
+</html>
